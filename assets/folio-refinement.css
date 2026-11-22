@@ -189,6 +189,14 @@ body[data-site="public"] .folio-deck:not([data-open="none"]) .sheet-name {
 body[data-site="public"] .folio-sheet .sheet-project,
 body[data-site="public"] .sheet-detail p,
 body[data-site="public"] .sheet-detail > a { font-size: var(--type-body); }
+body[data-site="public"] .sheet-resource { text-decoration: none; font-weight: 600; }
+body[data-site="public"] .sheet-detail > a {
+  min-height: 44px;
+  margin: 6px 0;
+  padding-block: 8px;
+  border-block: 0;
+  font-weight: 600;
+}
 body[data-site="public"] .folio-sheet .sheet-project small { font-size: var(--type-secondary); }
 body[data-site="public"] .folio-hero { border-bottom: 0; }
 body[data-site="public"] .content-flow .section-kicker,

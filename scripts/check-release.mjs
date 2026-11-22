@@ -66,7 +66,7 @@ for (let i=0; i<3; i++) {
   assert.match(publicMarkup,new RegExp(`href="#sheet-${i}" data-sheet-nav="${i}"`));
   assert.match(publicMarkup,new RegExp(`id="sheet-${i}"`));
 }
-assert.match(publicMarkup, /href="https:\/\/edu\.mazunin\.science\/"[^>]*>Карта дисциплин /);
+assert.match(publicMarkup, /href="https:\/\/edu\.mazunin\.science\/"[^>]*>Карта дисциплин<\/a>/);
 assert.ok(publicMarkup.includes(sandbox.window.MS_RELEASE.links.molbio));
 for (const [search, lang] of [['', 'ru'], ['?lang=en', 'en']]) {
   const markup = renderPublic(search);
@@ -74,15 +74,15 @@ for (const [search, lang] of [['', 'ru'], ['?lang=en', 'en']]) {
   assert.equal(markup.split(mapLink).length - 1, 1, `${lang}: the education map must have one link`);
   const url = sandbox.window.MS_RELEASE.links.atlas[lang];
   const atlasName = lang === 'ru' ? 'Атлас ПГТ-мт' : 'PGT-mt Atlas';
-  assert.ok(markup.includes(`>${atlasName} <span aria-hidden="true">↗</span></a>`), `${lang}: Atlas name must match the language`);
+  assert.ok(markup.includes(`>${atlasName}</a>`), `${lang}: Atlas name must match the language`);
   assert.equal((markup.match(new RegExp(`href="${url}"`, 'g')) || []).length, 2, `${lang}: Atlas sheet and expanded action must use the correct URL`);
-  assert.ok(markup.includes(`<small>${url.replace('https://','')}</small>`), `${lang}: visible Atlas address must match the link`);
+  assert.doesNotMatch(markup, /↗|<small>(?:edu|atlas)\.mazunin\.science\//, `${lang}: public links should only show their labels`);
   const biologyName = lang === 'ru' ? 'Биология' : 'Biology';
   const molbioName = lang === 'ru' ? 'Молекулярная биология' : 'Molecular biology';
   const courseLinks = [
     [sandbox.window.MS_RELEASE.links.bio, biologyName],
     [sandbox.window.MS_RELEASE.links.molbio, molbioName]
-  ].map(([url, name]) => `<a href="${url}">${name} <span aria-hidden="true">↗</span></a>`);
+  ].map(([url, name]) => `<a href="${url}">${name}</a>`);
   assert.ok(markup.includes(courseLinks.join('')), `${lang}: Biology and molecular biology shortcuts must appear in course order`);
   assert.ok(!markup.includes('fresll.github.io/pgt-mt-atlas/'), `${lang}: old Atlas URL remains`);
 }
