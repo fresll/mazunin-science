@@ -18,10 +18,23 @@
   const ids = ['education', 'research', 'technology', 'updates', 'about'];
   const lines = s => s.replace(/\n/g, '<br>');
   const arrow = '<span aria-hidden="true">↗</span>';
-  const resourceUrl = key => key === 'atlas' ? release?.links.atlas[lang] : release?.links[key];
+  // MODICUM opens at 00:00 Moscow time, 1 January 2027 (21:00 UTC, 31 December).
+  const modicumLaunchAt = Date.parse('2026-12-31T21:00:00Z');
+  const modicumUrl = 'https://modicum.mazunin.science/';
+  let modicumActive = isPublic && Date.now() >= modicumLaunchAt;
+  const setModicumLabel = () => {
+    if (modicumActive) {
+      t.orientationProjects = [...t.orientationProjects];
+      t.orientationProjects[2] = 'MODICUM';
+      t.orientationMore = [...t.orientationMore];
+      t.orientationMore[2] = lang === 'ru' ? 'Открыть MODICUM' : 'Open MODICUM';
+    }
+  };
+  setModicumLabel();
+  const resourceUrl = key => key === 'modicum' ? (modicumActive ? modicumUrl : undefined) : key === 'atlas' ? release?.links.atlas[lang] : release?.links[key];
   const button = (key, text) => resourceUrl(key) ? `<a class="text-link resource-link" href="${resourceUrl(key)}">${text}${arrow}</a><p class="resource-address">${resourceUrl(key)}</p>` : `<button class="text-link" type="button" data-project="${key}">${text}${arrow}</button>`;
   const brand = `<a class="brand" href="#top" aria-label="MAZUNIN / SCIENCE"><span>MAZUNIN<span class="brand-slash"> /</span></span><span>SCIENCE<span class="brand-dot">.</span></span></a>`;
-  const resourceKeys = [isPublic ? 'educationMap' : 'molbio', 'atlas'];
+  const resourceKeys = [isPublic ? 'educationMap' : 'molbio', 'atlas', 'modicum'];
   const courses = [
     ['bio', lang === 'ru' ? 'Биология' : 'Biology'],
     ['molbio', lang === 'ru' ? 'Молекулярная биология' : 'Molecular biology']
@@ -108,6 +121,32 @@
     </main>
     ${isPublic?'':`<footer class="site-footer shell"><div>${brand}<p>${t.footerNote}${t.preliminary?`<br>${t.preliminary}`:''}</p></div><nav class="variant-switch" aria-label="${t.switchVariant}"><span class="mono">${t.switchVariant}</span>${['a','b','c'].map(x=>`<a href="../prototype-${x}/index.html${lang==='en'?'?lang=en':''}" ${x===variant?'aria-current="page"':''}>${x.toUpperCase()}</a>`).join('')}</nav><a class="back-top" href="#top">${t.backTop} ↑</a></footer>`}
     ${isPublic?'':`<dialog class="project-dialog" aria-labelledby="dialog-title"><button class="dialog-close" type="button" aria-label="${t.close}">×</button><div class="dialog-content"><h2 id="dialog-title">${t.prototype}</h2></div></dialog>`}`;
+
+  // Also activate an already-open page without refreshing it at midnight.
+  if (isPublic && !modicumActive) {
+    let modicumTimer;
+    const syncModicumLaunch = () => {
+      if (modicumActive) return;
+      clearTimeout(modicumTimer);
+      const remaining = modicumLaunchAt - Date.now();
+      if (remaining > 0) {
+        modicumTimer = setTimeout(syncModicumLaunch, Math.min(remaining, 2147483647));
+        return;
+      }
+      modicumActive = true;
+      setModicumLabel();
+      const project = document.querySelector('#sheet-2 .sheet-project');
+      if (project) project.innerHTML = sheetProject(2);
+      const detail = document.getElementById('sheet-detail-2');
+      if (detail && !detail.querySelector('a[href]')) {
+        const description = detail.querySelector('p');
+        if (description) description.insertAdjacentHTML('afterend', sheetAction('technology', 2));
+      }
+    };
+    syncModicumLaunch();
+    window.addEventListener('focus', syncModicumLaunch);
+    document.addEventListener('visibilitychange', syncModicumLaunch);
+  }
 
   const menu = document.querySelector('.menu-toggle'), nav = document.querySelector('.main-nav');
   const closeMenu = () => { menu.setAttribute('aria-expanded','false'); nav.classList.remove('is-open'); };
