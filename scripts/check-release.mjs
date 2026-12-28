@@ -37,7 +37,7 @@ assert.equal(sandbox.window.MS_RELEASE.links.atlas.en,'https://atlas.mazunin.sci
 
 // Execute the shipped scripts with a minimal document and inspect what the app
 // inserts into #app. This checks generated markup, not merely its source code.
-function renderPublic(search) {
+function renderPublic(search, now = Date.parse('2026-12-31T20:59:59Z')) {
   const app = { innerHTML: '' };
   const element = {
     addEventListener() {}, querySelectorAll() { return []; },
@@ -51,7 +51,8 @@ function renderPublic(search) {
     querySelector(selector) { return selector === '.project-dialog' ? null : element; },
     querySelectorAll() { return []; }, addEventListener() {}
   };
-  const context = { window: {}, document, location: { search, hash:'' }, URLSearchParams };
+  class TestDate extends Date { static now() { return now; } }
+  const context = { window: { addEventListener() {} }, document, location: { search, hash:'' }, URLSearchParams, Date: TestDate, setTimeout() { return 1; }, clearTimeout() {} };
   for (const name of ['content.js','graphics.js','folio-art.js','release-content.js','app.js']) {
     runInNewContext(readFileSync(resolve(output,'assets',name),'utf8'),context,{filename:name});
   }
@@ -90,6 +91,16 @@ for (const file of files.filter(x=>/\.(?:html|js|css|xml|txt)$/.test(x))) {
   assert.ok(!readFileSync(file,'utf8').includes('fresll.github.io/pgt-mt-atlas/'), `Old Atlas URL in ${file}`);
 }
 assert.ok(publicMarkup.includes('Modicum') && publicMarkup.includes('В разработке'));
+const modicumHref = 'href="https://modicum.mazunin.science/"';
+const launchTime = Date.parse('2026-12-31T21:00:00Z');
+for (const [search, label] of [['', 'Открыть MODICUM'], ['?lang=en', 'Open MODICUM']]) {
+  const before = renderPublic(search, launchTime - 1);
+  const after = renderPublic(search, launchTime);
+  assert.ok(!before.includes(modicumHref), 'MODICUM link must remain inactive before Moscow New Year');
+  assert.equal(after.split(modicumHref).length - 1, 2, 'MODICUM sheet and expanded action must both link to the new site after launch');
+  assert.ok(after.includes('>MODICUM</a>') && after.includes('>' + label + '</a>'), 'MODICUM link must match the site language');
+  assert.ok(!after.includes('<span>Modicum</span>'), 'The pending MODICUM label must disappear at launch');
+}
 assert.doesNotMatch(publicMarkup,/href="#(?:education|research|technology|updates|about)"/);
 for (const file of files.filter(x=>x.endsWith('.js'))) {
   const result=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});
