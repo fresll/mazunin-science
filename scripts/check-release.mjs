@@ -93,13 +93,12 @@ for (const file of files.filter(x=>/\.(?:html|js|css|xml|txt)$/.test(x))) {
 assert.ok(publicMarkup.includes('Modicum') && publicMarkup.includes('В разработке'));
 const modicumHref = 'href="https://modicum.mazunin.science/"';
 const launchTime = Date.parse('2026-12-31T21:00:00Z');
-for (const [search, label] of [['', 'Открыть MODICUM'], ['?lang=en', 'Open MODICUM']]) {
-  const before = renderPublic(search, launchTime - 1);
-  const after = renderPublic(search, launchTime);
-  assert.ok(!before.includes(modicumHref), 'MODICUM link must remain inactive before Moscow New Year');
-  assert.equal(after.split(modicumHref).length - 1, 2, 'MODICUM sheet and expanded action must both link to the new site after launch');
-  assert.ok(after.includes('>MODICUM</a>') && after.includes('>' + label + '</a>'), 'MODICUM link must match the site language');
-  assert.ok(!after.includes('<span>Modicum</span>'), 'The pending MODICUM label must disappear at launch');
+for (const search of ['', '?lang=en']) {
+  const pending = renderPublic(search, launchTime - 1);
+  assert.ok(pending.includes('<span>Modicum</span>') && !pending.includes(modicumHref));
+  for (const now of [launchTime, launchTime + 86400000]) {
+    assert.equal(renderPublic(search, now), pending, 'MODICUM must stay pending while launch is paused');
+  }
 }
 assert.doesNotMatch(publicMarkup,/href="#(?:education|research|technology|updates|about)"/);
 for (const file of files.filter(x=>x.endsWith('.js'))) {

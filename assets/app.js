@@ -18,10 +18,11 @@
   const ids = ['education', 'research', 'technology', 'updates', 'about'];
   const lines = s => s.replace(/\n/g, '<br>');
   const arrow = '<span aria-hidden="true">↗</span>';
-  // MODICUM opens at 00:00 Moscow time, 1 January 2027 (21:00 UTC, 31 December).
+  // Keep the original target inactive until a new launch is approved.
+  const modicumLaunchEnabled = false;
   const modicumLaunchAt = Date.parse('2026-12-31T21:00:00Z');
   const modicumUrl = 'https://modicum.mazunin.science/';
-  let modicumActive = isPublic && Date.now() >= modicumLaunchAt;
+  let modicumActive = isPublic && modicumLaunchEnabled && Date.now() >= modicumLaunchAt;
   const setModicumLabel = () => {
     if (modicumActive) {
       t.orientationProjects = [...t.orientationProjects];
@@ -123,7 +124,7 @@
     ${isPublic?'':`<dialog class="project-dialog" aria-labelledby="dialog-title"><button class="dialog-close" type="button" aria-label="${t.close}">×</button><div class="dialog-content"><h2 id="dialog-title">${t.prototype}</h2></div></dialog>`}`;
 
   // Also activate an already-open page without refreshing it at midnight.
-  if (isPublic && !modicumActive) {
+  if (isPublic && modicumLaunchEnabled && !modicumActive) {
     let modicumTimer;
     const syncModicumLaunch = () => {
       if (modicumActive) return;
